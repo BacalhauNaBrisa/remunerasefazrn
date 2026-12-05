@@ -626,6 +626,10 @@ footer a{color:var(--ink-600);}
 					<input type="text" inputmode="numeric" id="diasTrabalhadosAnterior" value="0"/>
 				</div>
 			</div>
+			<div class="toggle-row" style="margin-bottom:12px;">
+				<span>Apenas UPV (o residual considera somente a parcela de UPV)</span>
+				<label class="toggle-switch"><input type="checkbox" id="residualApenasUpv"/><span class="slider"></span></label>
+			</div>
 			<div class="hint">Calcula um valor residual proporcional (vencimento básico + UPVs + periculosidade + ATS do padrão selecionado) referente aos dias trabalhados no mês anterior, somado à remuneração deste mês como "Residual do mês anterior". A previdência oficial e, se aplicável, a complementar e o redutor Art. 37/CF são apurados separadamente para essa parcela, cada qual com seu próprio limite de teto.</div>
 		</div>
 
@@ -928,10 +932,11 @@ function calcular() {
 	if (diasTrabalhadosAnterior > diasBaseAnterior) diasTrabalhadosAnterior = diasBaseAnterior;
 	var fatorResidual = diasTrabalhadosAnterior > 0 ? (diasTrabalhadosAnterior / diasBaseAnterior) : 0;
 
-	var vencResidual = fatorResidual > 0 ? truncar(vencBasico * fatorResidual, 2) : 0;
+	var apenasUpvResidual = $('#residualApenasUpv').is(':checked');
+	var vencResidual = (fatorResidual > 0 && !apenasUpvResidual) ? truncar(vencBasico * fatorResidual, 2) : 0;
 	var upvResidual = fatorResidual > 0 ? truncar(upvTotal * fatorResidual, 2) : 0;
-	var periculosidadeResidual = fatorResidual > 0 ? truncar(periculosidade * fatorResidual, 2) : 0;
-	var atsResidual = fatorResidual > 0 ? truncar(ats * fatorResidual, 2) : 0;
+	var periculosidadeResidual = (fatorResidual > 0 && !apenasUpvResidual) ? truncar(periculosidade * fatorResidual, 2) : 0;
+	var atsResidual = (fatorResidual > 0 && !apenasUpvResidual) ? truncar(ats * fatorResidual, 2) : 0;
 	var residualTotal = truncar(vencResidual + upvResidual + periculosidadeResidual + atsResidual, 2);
 
 	bruta = truncar(bruta + residualTotal, 2);
@@ -1064,6 +1069,7 @@ function calcular() {
 
 // ======================= EVENTOS =======================
 $(document).ready(function() {
+	$('#residualApenasUpv').prop('checked', false);
 	$('#noturnoAnterior').prop('checked', true); // ligado por padrão (evita restauração de estado pelo navegador)
 	$('#regime').val('COMPLEMENTAR');
 
@@ -1149,7 +1155,7 @@ $(document).ready(function() {
 		calcular();
 	});
 
-	$('#padrao, #emFormacao, #upvResidualAtivo, #diasAjuda, #baseAjuda, #noturnoAnterior, #ats, #teto, #regime, #aliquotaComplementar, #outrasDeducoes, #descSindifern, #descAsfarn, #personalizarUPV, #tercoFerias, #decimoTerceiro, #fracionar13')
+	$('#padrao, #emFormacao, #upvResidualAtivo, #diasAjuda, #baseAjuda, #noturnoAnterior, #residualApenasUpv, #ats, #teto, #regime, #aliquotaComplementar, #outrasDeducoes, #descSindifern, #descAsfarn, #personalizarUPV, #tercoFerias, #decimoTerceiro, #fracionar13')
 		.on('change input', calcular);
 
 	atualizarVisibilidade();
